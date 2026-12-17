@@ -1,0 +1,7 @@
+numpy==2.5.1
+scipy==1.18.0
+matplotlib==3.11.0
+lightgbm==4.6.0
+reportlab
+PyMuPDF
+# PyTorch CPU 2.6.0 is installed from its own index, see REPRODUCE.md.

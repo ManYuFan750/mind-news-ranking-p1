@@ -1,0 +1,12 @@
+{
+  "displays": 19321,
+  "pairs": 1292420,
+  "median": 25.0,
+  "maximum": 4114,
+  "largest_lists": 193,
+  "largest_pairs": 198104,
+  "share_largest": 0.15328144101762584,
+  "fewer_than_4_neg": 3117,
+  "history_over_50": 3777,
+  "maximum_history": 386
+}

@@ -1,0 +1,214 @@
+% !TeX program = xelatex
+\documentclass[UTF8,zihao=-4,a4paper,fontset=windows]{ctexart}
+\usepackage[left=26mm,right=26mm,top=23mm,bottom=24mm,footskip=12mm]{geometry}
+\usepackage{amsmath,booktabs,caption,unicode-math,graphicx,array}
+\usepackage[unicode,hidelinks]{hyperref}
+\makeatletter
+\newcommand{\readrows}[1]{\@@input #1 }
+\makeatother
+\setmainfont{Times New Roman}
+\setmathfont{TeX Gyre Termes Math}
+\linespread{1}
+\pagestyle{plain}
+\hypersetup{pdftitle={新闻内容与点击行为分析及初始排序模型},pdfsubject={高维数据分析期末项目 · 第一题}}
+\ctexset{
+ section={format=\raggedright\heiti\zihao{3},beforeskip=0pt,afterskip=8bp},
+ subsection={format=\raggedright\heiti\zihao{4},beforeskip=10bp,afterskip=5bp}}
+\newfontfamily\libertine[BoldFont=LinLibertine_RB_G.ttf]{LinLibertine_R_G.ttf}
+\newfontfamily\libertinebold{LinLibertine_RB_G.ttf}
+\DeclareCaptionFont{paperhead}{\libertinebold\heiti\fontsize{11bp}{14bp}\selectfont}
+\captionsetup{font=paperhead,labelsep=quad,skip=5bp,justification=centering}
+\setlength{\heavyrulewidth}{.84bp}
+\setlength{\lightrulewidth}{.40bp}
+\setlength{\arrayrulewidth}{.35bp}
+\setlength{\tabcolsep}{4.3bp}
+\newcommand{\compact}{\libertine\fontsize{10.5bp}{13.6bp}\selectfont}
+\newcommand{\lead}[1]{{\heiti #1}\quad\ignorespaces}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{1.8bp}
+\setlength{\abovedisplayskip}{5bp}
+\setlength{\belowdisplayskip}{5bp}
+\setlength{\abovedisplayshortskip}{3bp}
+\setlength{\belowdisplayshortskip}{3bp}
+\setlength{\intextsep}{6bp}
+\newcommand{\bodyfont}{\fontsize{12bp}{18bp}\selectfont}
+\newcommand{\tabfont}{\libertine\fontsize{10.5bp}{14.2bp}\selectfont}
+\newcommand{\tabnote}[1]{\par\vspace{3bp}{\raggedright\fontsize{9.5bp}{13bp}\selectfont\noindent #1\par}}
+\newcommand{\src}[1]{\textsuperscript{\cite{#1}}}
+\newcommand{\paper}[2]{\href{https://doi.org/#1}{#2}}
+% 正文与附录共用参考文献。
+\renewenvironment{thebibliography}[1]{%
+  \par\vspace{6bp}\noindent{\heiti\fontsize{11bp}{15bp}\selectfont 参考文献}\par
+  \fontsize{9.5bp}{11.9bp}\selectfont
+  \begin{list}{[\arabic{enumiv}]}{\usecounter{enumiv}\setlength{\labelwidth}{1.15em}%
+  \setlength{\labelsep}{.5em}\setlength{\leftmargin}{1.65em}%
+  \setlength{\parsep}{0pt}\setlength{\itemsep}{2.2bp}\setlength{\topsep}{1.5bp}}
+  \sloppy\setlength{\emergencystretch}{1em}
+}{\end{list}}
+\raggedbottom
+\begin{document}
+\bodyfont
+\section{新闻内容与点击行为分析及初始排序模型}\label{sec:content}
+\subsection{研究问题与数据来源}
+
+个性化新闻推荐利用读者的历史点击行为估计其对候选新闻的兴趣，并据此对候选集合排序。新闻更新频繁，单篇新闻积累反馈的时间有限。Wu 等\src{wu2020}发现，MIND 数据集中超过 84.5\% 的新闻从首次出现至末次出现的间隔短于两天。在缺少历史点击记录时，标题和摘要为估计新报道与读者兴趣的匹配程度提供了依据。
+
+在同一候选列表中，新闻的受欢迎程度与读者的个人兴趣都会影响点击分布。Qi 等提出的 PP-Rec\src{qi2021}联合建模随时间变化的新闻热度与个性化匹配程度。Wu 等提出的 NRMS\src{wu2019}利用多头自注意力分别编码新闻标题和阅读历史。热门报道往往同时吸引多位读者，同一子类的新闻也常共享主题和实体。区分这些因素有助于判断各类信息在排序中的作用。
+
+本文考察同一次展示中新闻内容与读者点击选择的关系。首先，比较读者熟悉的新闻子类在候选和点击中所占的份额。其次，在子类相同的新闻之间，考察标题与摘要的语义信息能否进一步区分读者偏好。最后，结合新闻热度、类别偏好和语义相似度建立初始排序模型，在较晚日期的完整列表上比较不同方案，并分析此前零曝光新闻的排序表现。
+
+\noindent\lead{样本范围}按来源和展示编号匹配 MIND-small 日志与课程划分表。一次展示对应一位读者收到的一张候选列表，每篇候选各计一次曝光。31,697 次开发展示中，2019 年 11 月 9 至 12 日的 19,321 次用于内容分析与模型拟合，13 日的 6,327 次用于开发比较，14 日的 6,049 次留作独立检验。E1 和 E2 留作最终评估。
+
+\begin{table}[!ht]
+\centering\tabfont
+\caption{候选规模、阅读历史与新闻曝光量的分布}\label{tab:sample}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l|rrr|rrr@{}}
+\toprule
+变量 & 观测数 & 均值 & 标准差 & 下四分位数 & 中位数 & 上四分位数\\
+\midrule
+\readrows{sample.tex}
+\bottomrule
+\end{tabular*}
+\tabnote{注：前两行以展示为单位，第 3、4 行以读者为单位，末行以新闻为单位。样本期内同一读者的各次展示共用一份给定历史，历史长度按读者计一次，空历史记为 0。}
+\end{table}
+
+前四日共 688,350 次曝光、28,954 次点击，点击率为 4.21\%。每篇新闻曝光次数的均值为 74.24，中位数为 3（表~\ref{tab:sample}）。曝光量最高的 93 篇新闻占全部曝光的 25.70\%，因而在汇总点击率中占有较大权重。
+
+\subsection{类别偏好与展示内的点击分布}
+
+类别偏好分析使用 7,934 位有历史记录的读者对应的 18,927 次展示，共 675,359 次曝光。其余 394 次空历史展示保留在排序实验中。若候选新闻的大类与子类组合曾出现在读者历史中，则记为已见子类。已见和未见子类的点击率分别为 6.07\% 和 3.02\%。
+\newpage
+候选数量与点击总数共同决定了每次展示的平均点击率。为控制这两项差异，本文在两类候选同时出现的列表中比较点击份额。设列表有 $n$ 篇候选，其中 $r$ 篇属于已见子类。若按实际点击数等概率抽取 $k$ 篇，已见子类的期望点击数为 $kr/n$，期望点击份额为 $r/n$。据此，以实际点击份额减去候选份额，再对展示取平均。
+
+\begin{table}[!ht]
+\centering\compact
+\caption{同次展示内已见子类的候选份额与点击份额}\label{tab:mixed}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l|r|rrr@{}}
+\toprule
+日期 & 展示数 & 候选份额（\%） & 点击份额（\%） & 差值（百分点）\\
+\midrule
+\readrows{mixed.tex}
+\bottomrule
+\end{tabular*}
+\tabnote{注：先在每次展示内计算两项份额，再平均。合计行按展示等权。各列由未舍入值计算。}
+\end{table}
+
+在 16,881 次可比展示中，已见子类平均占候选的 40.79\%，获得点击的 55.72\%，相差 14.93 个百分点（表~\ref{tab:mixed}）。四天的差值均为正。先对每位读者的展示取平均，再赋予每位读者相同权重，差值为 14.65 个百分点。
+
+类别偏好解释了部分点击集中现象。同一子类的新闻具有相同的类别匹配分数，其标题和摘要仍包含不同的实体、主题和事件。以下考察这些内容差异与读者选择的关系。
+
+\subsection{文本语义与个体点击偏好的关联}
+
+课程提供的 384 维单位向量 $\symbfit x_j$ 由 all-MiniLM-L6-v2 编码标题与摘要得到，缺少摘要时仅使用标题。历史和候选涉及的 25,170 篇新闻均能按编号匹配。设 $H_i$ 为展示 $i$ 对应的非空历史，按第 10 讲的向量内积与余弦相似度，定义
+\begin{equation}\label{eq:cos}
+\symbfit h_i=\frac{1}{|H_i|}\sum_{k\in H_i}\symbfit x_k,\qquad
+s_{ij}=\frac{\symbfit x_j^{\mathsf T}\symbfit h_i}{\lVert\symbfit h_i\rVert_2}.
+\end{equation}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=.72\linewidth]{figures/similarity_history.pdf}
+\caption{已见与未见子类在不同语义相似度区间内的点击率}\label{fig:semantic}
+\tabnote{注：按 675,359 次有历史的曝光统一划分四组。相似度四分位点约为 0.0791、0.1531 和 0.2351。}
+\end{figure}
+
+从最低到最高相似度组，未见子类的点击率由 2.09\% 升至 4.91\%。将各组已见与未见子类的权重统一为 38.78\% 和 61.22\% 后，点击率仍由 2.32\% 升至 6.35\%。类别构成相同时，相似度与点击率仍呈正相关。下一步考察这种关联对读者历史的依赖程度。
+\newpage
+\noindent\lead{个人历史与同日其他读者历史的对照}若某篇新闻与许多读者的历史都相似，其高分部分反映了共同关注的内容。为区分这种共性与个人偏好，保留展示 $i$ 中的候选集合和点击标记，分别计算候选 $j$ 与本人历史的余弦 $s_{ij}$ 和与同日其他读者历史的余弦均值。后者排除本人和空历史读者，按读者等权平均。
+
+在每次展示内，将一篇已点击新闻与一篇未点击新闻组成正负对。设 $\mathcal P_i$ 为给定比较范围内的全部正负对，定义打分函数 $q$ 对点击项与未点击项的平均分差
+\begin{equation}\label{eq:gap}
+\Delta_i(q)=\frac{1}{|\mathcal P_i|}\sum_{(a,b)\in\mathcal P_i}(q_{ia}-q_{ib}).
+\end{equation}
+选取至少有一对同子类正负例的 9,852 次展示，涉及 5,455 位读者。在这批展示上，先对全部正负对计算分差，再将比较限定于同一子类，保持展示范围和权重一致。
+
+\begin{table}[!ht]
+\centering\compact
+\caption{同一批展示中点击项与未点击项的平均余弦差}\label{tab:history}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l|r|rrr|r@{}}
+\toprule
+比较范围 & 展示数 & 本人历史 & 其他读者历史 & 两者之差 & 正值占比（\%）\\
+\midrule
+\readrows{history_match.tex}
+\bottomrule
+\end{tabular*}
+\tabnote{注：各列先对展示内的正负对取平均，再对展示等权平均。正值占比为本人历史下 $\Delta_i(s)>0$ 的展示比例。}
+\end{table}
+
+限制为同一子类后，本人历史的平均余弦差从 0.0615 降至 0.0226，其他读者历史的分差从 0.0094 降至 0.0036。同一子类内，本人历史对应的分差高出 0.0190（表~\ref{tab:history}），四天的差值介于 0.0172 和 0.0208 之间。
+
+\noindent\lead{固定日期与新闻对}不同展示包含的候选新闻各异。进一步固定同一天的一对同子类新闻 $(A,B)$，记为组 $g$。按读者在两篇中仅点击 $A$ 或仅点击 $B$ 分组，将两组内点击项与未点击项的相似度差等权平均。记归一化历史为 $\symbfit u_i=\symbfit h_i/\lVert\symbfit h_i\rVert_2$，则
+\begin{equation}\label{eq:choice}
+D_g=\tfrac12\big[\overline{(s_A-s_B)}_{\text{选 }A}+\overline{(s_B-s_A)}_{\text{选 }B}\big]
+=\tfrac12(\symbfit x_A-\symbfit x_B)^{\mathsf T}(\bar{\symbfit u}_{g,A}-\bar{\symbfit u}_{g,B}).
+\end{equation}
+两组取差方向相反，读者共有的固定分差在式~\eqref{eq:choice} 中抵消。$D_g>0$ 表示两组平均兴趣之差与两篇新闻语义之差的夹角小于 $90^\circ$。
+
+剔除同一读者当天反复遇到同一新闻对的记录后，共有 17,708 个日期与新闻对组合。其中 3,753 组观察到两种选择，涉及 5,059 位读者。对这 3,753 组等权平均，$D_g$ 的均值为 0.0218，67.6\% 的组取正值。进一步排除候选与历史共享已标注实体的记录后，仍可比较的 1,226 组均值为 0.0196，标注覆盖与样本构成详见附录 A。
+
+\noindent\lead{兴趣表示的局限}在同子类配对中，5,814 次展示的本人历史分差为正，占 59.0\%。式~\eqref{eq:cos} 对每位读者仅保留一个均值向量。当历史涉及多个主题时，方向不同的向量分量会在聚合时相互抵消。此外，同一新闻的文本向量为所有读者共用。针对这两类信息损失，MINER\src{li2022}为单个读者学习多个兴趣向量，SAND\src{bae2026}将读者对标题内容的个性化预期引入新闻表示。
+
+固定新闻对的比较覆盖了 21.2\% 的日期与新闻对组合。实际排序还涉及跨子类的比较与空历史读者。下文将评价范围扩展至完整列表，综合考察新闻热度、类别偏好与语义匹配的作用。
+\newpage
+\subsection{初始排序模型与比较设计}
+
+先以新闻热度与类别偏好建立基准，再加入语义相似度，并按时间划分验证样本，比较热度特征与训练目标。为衡量特征贡献，从入选模型中分别移除个人余弦和新增热度变量，在相同训练条件下重新拟合。
+
+\noindent\lead{基准模型与语义扩展}设新闻 $j$ 在展示日前已曝光 $E_j$ 次、被点击 $C_j$ 次，同期总体点击率为 $p$。用平滑点击率 $(C_j+20p)/(E_j+20)$ 和 $\log(1+E_j)$ 描述热度，以历史中同大类的篇数占比和大类、子类均相同的篇数占比描述类别偏好。将这四项按拟合期的均值和标准差标准化，记为 $\symbfit z_{ij}$。个人余弦 $s_{ij}$ 标准化后记为 $\tilde s_{ij}$。首日取 $p=0$，空历史的占比和余弦在标准化前置零。
+\begin{equation}\label{eq:models}
+M_0:\ f_{ij}^{(0)}=\symbfit\beta_0^{\mathsf T}\symbfit z_{ij},\qquad
+M_1:\ f_{ij}^{(1)}=\symbfit\beta_1^{\mathsf T}\symbfit z_{ij}+\gamma\tilde s_{ij}.
+\end{equation}
+两模型均用配对 Logistic 损失\src{burges2005}和 $L_2$ 正则化（第 7、8 讲），正则系数取 0.001。比较同一子类的两篇候选时，类别项在分差中抵消。$M_0$ 的相对次序仅取决于公共热度，$M_1$ 的语义项使这一次序随个人阅读历史变化。
+
+\noindent\lead{热度修正与模型选择}不同列表为单篇新闻提供的点击机会各异。沿用第 1.2 节的等概率基准，将历史点击与按列表规模计算的预期点击比较，并让较早日期的权重逐日减半。在原五项输入上增加相对热度、折扣曝光量的对数与零曝光标记。零曝光指在开发样本中，新闻在展示日之前从未作为候选出现。
+
+以 11、12 日为验证日，各用 9 日至验证日前一天拟合。按两日平均 nDCG@5 比较特征组合、训练目标和正则系数。入选方案采用八项输入和逐正例 softmax 损失，每个正例与同一列表的所有负例竞争。对空历史读者，用首日文本分区分同分的零曝光新闻，将这一初始模型记为 $M_2$。筛选与同分规则见附录 B。
+
+\subsection{开发结果与模型选择问题}
+
+用 9 至 12 日的数据重新拟合，在 13 日的完整列表上评估。主指标 nDCG@5 按名次 $r$ 对前五位的点击赋权 $1/\log_2(1+r)$，求和后除以理想排序得分。各次展示等权，剩余同分按均匀随机排列取期望。13 日用于开发比较，独立检验留至 14 日。
+
+\begin{table}[!ht]
+\centering\compact
+\caption{初始排序模型及其特征消融在开发比较日的表现}\label{tab:semantic}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll|rrrr@{}}
+\toprule
+模型 & 输入或重训条件 & nDCG@5 & AUC & MRR & nDCG@10\\
+\midrule
+\readrows{semantic_scores.tex}
+\bottomrule
+\end{tabular*}
+\tabnote{注：13 日共 4,220 位读者、6,327 次展示、249,408 次曝光及 9,618 次点击。末两行分别从 $M_2$ 移除一项或三项输入，保留原始热度、训练目标、正则系数与空历史同分规则。}
+\end{table}
+加入个人余弦后，nDCG@5 从 $M_0$ 的 0.31303 升至 $M_1$ 的 0.33739。在另一种训练设定下，移除个人余弦并重新拟合，$M_2$ 的得分从 0.34022 降至 0.31210（表~\ref{tab:semantic}）。
+\newpage
+两种设定下，个人语义匹配使 nDCG@5 分别提高 0.02435 和 0.02811，95\% 区间均在零以上（图~\ref{fig:gain}）。语义特征在热度与类别偏好之外具有增量预测价值。
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=.985\linewidth]{figures/semantic_gain.pdf}
+\caption{在两种排序设定下比较个人余弦带来的 nDCG@5 增量}\label{fig:gain}
+\tabnote{注：中间两行用完整 $M_2$ 减去对应的重训版本。末行同时改变特征、损失、正则系数与同分处理。按读者配对重抽 2,000 次，保留其全部展示。横线表示 95\% 百分位区间，差值按未舍入分数计算。}
+\end{figure}
+
+\noindent\lead{热度与冷启动}相较于移除新增三项热度变量的版本，$M_2$ 的 nDCG@5 高出 0.00013。由 $M_1$ 换为 $M_2$，得分净增 0.00283，两个区间均跨零。此前零曝光新闻在前五位的得分贡献增加 0.01245，已有曝光新闻减少 0.00962，两项变化部分抵消。
+
+13 日的 9,618 次点击中，5,045 次来自此前零曝光的新闻，占 52.5\%。这些新闻的平滑热度相同。在零曝光新闻中同时存在正负例的 3,808 次展示内，$M_2$ 移除和保留个人余弦时的组内 AUC 分别为 0.6048 和 0.6363。
+
+\noindent\lead{初始模型的选择}固定八项输入和同分规则，$M_2$ 的两日平均验证 nDCG@5 为 0.3859，高于 GBDT 的 0.3517 和 LambdaMART\src{burges2010} 的 0.3686，故保留 $M_2$ 作为比较基准。以 GloVe\src{glove} 初始化的 NRMS 及其他基准结果见附录 C。
+
+\input{model_question.tex}
+
+\begin{thebibliography}{8}
+\bibitem{wu2020} WU F, QIAO Y, CHEN J H, et al. \paper{10.18653/v1/2020.acl-main.331}{MIND: A large-scale dataset for news recommendation}[C]//Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics. Online: ACL, 2020: 3597--3606.
+\bibitem{qi2021} QI T, WU F, WU C, et al. \paper{10.18653/v1/2021.acl-long.424}{PP-Rec: News recommendation with personalized user interest and time-aware news popularity}[C]//Proceedings of ACL-IJCNLP 2021. Vol. 1. Online: ACL, 2021: 5457--5467.
+\bibitem{wu2019} WU C, WU F, GE S, et al. \paper{10.18653/v1/D19-1671}{Neural news recommendation with multi-head self-attention}[C]//Proceedings of EMNLP-IJCNLP 2019. Hong Kong: ACL, 2019: 6389--6394.
+\bibitem{li2022} LI J, ZHU J, BI Q, et al. \paper{10.18653/v1/2022.findings-acl.29}{MINER: Multi-interest matching network for news recommendation}[C]//Findings of the Association for Computational Linguistics: ACL 2022. Dublin: ACL, 2022: 343--352.
+\bibitem{bae2026} BAE H K, JIN Z, KIM S W. \paper{10.18653/2026.emnlp-main.1624}{SAND: Subjective-anticipation-augmented news recommendation via dual-pathway distillation}[C]//Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing. \mbox{Budapest}: ACL, 2026: 36934--36951.
+\bibitem{burges2005} BURGES C, SHAKED T, RENSHAW E, et al. \href{https://www.microsoft.com/en-us/research/wp-content/uploads/2005/08/icml_ranking.pdf}{Learning to rank using gradient descent}[C]//Proceedings of ICML 2005. New York: ACM, 2005: 89--96.
+\bibitem{burges2010} BURGES C J C. \href{https://www.microsoft.com/en-us/research/publication/from-ranknet-to-lambdarank-to-lambdamart-an-overview/}{From RankNet to LambdaRank to LambdaMART: An overview}[R]. Redmond: Microsoft Research, 2010. MSR-TR-2010-82.
+\bibitem{glove} PENNINGTON J, SOCHER R, MANNING C D. \paper{10.3115/v1/D14-1162}{GloVe: Global vectors for word representation}[C]//Proceedings of EMNLP 2014. Doha: ACL, 2014: 1532--1543.
+\end{thebibliography}
+\input{problem1_appendix.tex}
+\end{document}

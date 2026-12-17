@@ -1,0 +1,120 @@
+\clearpage
+\newcommand{\appendhead}[2]{%
+\clearpage\phantomsection\pdfbookmark[1]{附录 #1　#2}{supp#1}%
+\setcounter{table}{0}\setcounter{figure}{0}\setcounter{equation}{0}%
+\renewcommand{\thetable}{#1\arabic{table}}\renewcommand{\thefigure}{#1\arabic{figure}}\renewcommand{\theequation}{#1\arabic{equation}}%
+\renewcommand{\theHtable}{supp#1.\arabic{table}}\renewcommand{\theHfigure}{supp#1.\arabic{figure}}\renewcommand{\theHequation}{supp#1.\arabic{equation}}%
+{\noindent\heiti\fontsize{15bp}{19bp}\selectfont 附录 #1\quad #2\par}\vspace{5bp}}
+
+\appendhead{A}{类别偏好与语义配对的样本核查}
+
+\noindent\lead{类别构成}有历史的曝光中，已见子类有 261,877 次，未见子类有 413,482 次。五个主要大类占曝光的 65.70\%，各大类均以已见子类点击率较高（图~\ref{fig:category}）。
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=.63\linewidth]{figures/category_history.pdf}
+\caption{五个主要大类中已见子类与未见子类的点击率}\label{fig:category}
+\end{figure}
+
+\noindent\lead{配对范围}9,852 次展示中，同子类的点击项与未点击项形成 48,438 条配对。剔除同一读者当日反复遇到同一对新闻的记录后，余下 44,962 条。按日期与新闻对分组，17,708 组中有 3,753 组同时观察到两种选择。逐篇剔除涉及某一报道的全部组后重算，均值范围为 0.0213 至 0.0220。
+
+\begin{table}[!ht]
+\centering\compact
+\caption{不同样本条件下，同一新闻对的双向相似度差 $D_g$}\label{tab:paired}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l|rr|rrr@{}}
+\toprule
+样本条件 & 组数 & 配对记录数 & 均值 & 中位数 & 正值占比（\%）\\
+\midrule
+\readrows{paired.tex}
+\bottomrule
+\end{tabular*}
+\tabnote{注：第 2 行在第 1 行基础上限制每种选择的人数。第 3 至 5 行从第 1 行出发依次收紧实体标注条件，每次重新要求组内两种选择均存在。正值占比为 $D_g>0$ 的组数占比。}
+\end{table}
+
+\noindent\lead{实体重合与标注覆盖}按新闻合并标题与摘要中的 Wikidata 编号。25,170 篇新闻中有 3,765 篇缺少编号。先要求两篇候选与至少一篇历史均有标注，再排除任一候选与历史共享编号的记录，最后要求所有历史新闻均有标注。
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=.63\linewidth]{figures/entity_coverage.pdf}
+\caption{固定 149 个日期与新闻对组合后，不同标注条件下的每日平均差}\label{fig:coverage}
+\end{figure}
+
+固定这 149 组，将标注要求由历史至少一篇收紧至每篇，读者从 2,336 人减至 491 人，平均差从 0.0163 降至 0.0092。降幅集中在 9 日和 11 日。
+
+\appendhead{B}{排序目标与时间验证}
+
+\noindent\lead{校正曝光机会}对预测日前包含新闻 $j$ 的列表 $L_i$，记候选数为 $n_i$，点击数为 $k_i$，单篇点击标记为 $y_{ij}$。相距 $d_i$ 天的列表权重为 $w_i=2^{1-d_i}$。以等概率基准 $k_i/n_i$ 估计一次曝光对应的点击机会，定义相对热度
+\begin{equation}\label{eq:recent}
+ R_j=\log\frac{1+\sum_{i:j\in L_i}w_i y_{ij}}{1+\sum_{i:j\in L_i}w_i k_i/n_i}.
+\end{equation}
+分子、分母各加 1，使低曝光时的 $R_j$ 向零收缩。其余两项为 $\log(1+\sum_{i:j\in L_i}w_i)$ 与此前零曝光标记。统计量在每天结束后更新，供后续日期使用。
+
+\noindent\lead{多次点击的训练目标}设 $P_i$、$N_i$ 分别为列表的正例和负例集合，$f_{ij}$ 为线性得分。配对损失对同次展示内全部正负对的 $\log(1+\exp(f_{ib}-f_{ia}))$ 取平均，其中 $a\in P_i,b\in N_i$。整表 softmax 给各正例分配相同的目标概率。逐正例 softmax 则让每个正例只与全部负例竞争，取
+\begin{equation}\label{eq:loss}
+\ell_i=\frac{1}{|P_i|}\sum_{a\in P_i}\log\left(1+\sum_{b\in N_i}\exp(f_{ib}-f_{ia})\right).
+\end{equation}
+只有一次点击时两种 softmax 相同。各目标对展示等权，惩罚项为 $\lambda\|\symbfit\beta\|_2^2/2$。
+
+\noindent\lead{筛选过程}用 9 至 10 日的 5,773 次展示拟合，在 11 日的 6,712 次展示上验证。再用 9 至 11 日的 12,485 次展示拟合，在 12 日的 6,836 次展示上验证。每折的特征标准化均只使用拟合期。$M_0$ 按 12 日得分选定 $\lambda=0.001$，$M_1$ 沿用该值。$M_2$ 在四组输入、三种目标与三个正则系数的 36 种组合中按两日等权均值选择。
+
+\begin{table}[!ht]
+\centering\compact
+\caption{特征组合与训练目标的两日平均验证 nDCG@5}\label{tab:grid}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l|rrr@{}}
+\toprule
+依次增加的输入 & 配对 Logistic & 整表 softmax & 逐正例 softmax\\
+\midrule
+\readrows{linear_grid.tex}
+\bottomrule
+\end{tabular*}
+\tabnote{注：每格取 $\lambda\in\{10^{-4},10^{-3},10^{-2}\}$ 中的最高均值。第二行加入三项热度变量，第三行加入首日文本分，第四行加入此前零曝光标记与个人余弦的交互项。表内各方案保留并列。}
+\end{table}
+
+\noindent\lead{首日文本分和空历史}以每篇旧闻在样本首曝日的平均残差 $y_{ij}-k_i/n_i$ 为响应，用 384 维向量作加权岭回归（第 6 讲）。首日曝光 $m$ 次的新闻权重为 $m/(m+20)$，加权残差平方和加 10 倍斜率平方和，截距免罚。每日用更早首曝的新闻拟合。
+
+表~\ref{tab:grid} 中第二行逐正例目标、$\lambda=0.01$ 的均值为 0.38533。确定配置后，若历史为空、至少两篇零曝光新闻全部同分且与已有曝光新闻分数不同，则用首日文本分在零曝光组内排序。11、12 日空历史组分别提高 0.0375 和 0.0178，故保留该规则。$M_2$ 的两日总体均值相应升至 0.38592。
+
+\noindent\lead{树模型筛选}用相同两折各比较 12 种配置。叶数上限取 5、10、20，树数取 30、75、150、240。学习率 0.04，最小叶样本数 240，叶权重惩罚系数 2。LambdaMART\src{burges2010} 选中树数上限后，另用 360、480 棵核查，均值为 0.36673、0.36561。
+
+\appendhead{C}{基准模型、树模型与冷启动分解}
+
+\noindent\lead{比较条件}NRMS\src{wu2019} 使用 GloVe\src{glove} 初始化词向量，以多头注意力编码标题和历史（第 12 讲），按 12 日表现选择训练轮数，固定种子重训一次。各方法在同一批完整列表上评估。
+
+\begin{table}[!ht]
+\centering\compact
+\caption{九种方法在完整候选列表上的排序表现}\label{tab:ranking}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l|r|rrrr@{}}
+\toprule
+ & 12 日验证 & \multicolumn{4}{c}{13 日开发比较}\\
+\cmidrule(lr){2-2}\cmidrule(l){3-6}
+方法 & nDCG@5 & nDCG@5 & AUC & MRR & nDCG@10\\
+\midrule
+\readrows{tree_ranking.tex}
+\bottomrule
+\end{tabular*}
+\tabnote{注：粗体为表内最高值。AUC 对每次展示的正负例逐对比较，同分计半。MRR 取各次展示内所有点击项的倒数名次均值。nDCG@10 与主指标使用相同的二元相关性与折扣。}
+\end{table}
+
+\noindent\lead{保持八项输入与同分规则一致}用 LightGBM 4.6.0 拟合两种提升树。GBDT 逐篇拟合二元对数损失，按列表长度倒数加权。LambdaMART\src{burges2010} 按展示分组，截断位置为 5。表~\ref{tab:trees} 列出两折验证结果。
+
+\begin{table}[!ht]
+\centering\compact
+\caption{选定配置在两个验证日的 nDCG@5}\label{tab:trees}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l|rr|rrr@{}}
+\toprule
+模型 & 叶数上限 & 树数 & 11 日 & 12 日 & 两日均值\\
+\midrule
+\readrows{validation_models.tex}
+\bottomrule
+\end{tabular*}
+\tabnote{注：LambdaMART 用三种训练组内排列重训，13 日得分为 0.32378、0.32868 和 0.32664。表~\ref{tab:ranking} 采用预先指定的第一种排列。}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=.94\linewidth]{figures/tree_gain.pdf}
+\caption{按新闻此前在开发样本中的曝光情况分解 $M_2$ 相对各对照的 nDCG@5 增量}\label{fig:heat}
+\tabnote{注：两组点击分别累加前五位折扣得分，共用全列表理想得分作分母。两组增量相加等于总体变化。右列为按读者配对重抽 2,000 次所得的净增量百分位区间。}
+\end{figure}
+
+就零曝光新闻而言，$M_2$ 与 LambdaMART 的组内 AUC 为 0.6363 和 0.6385。放回完整列表后，每百次展示分别有 37.7 和 35.3 篇被点击的零曝光新闻排进前五。$M_2$ 的 0.01644 分优势中，零曝光新闻贡献了 0.01455。
