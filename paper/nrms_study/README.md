@@ -1,6 +1,6 @@
 # NRMS 补充实验
 
-本目录与原报告的三轮单次训练结果分开保存。实验设置、问题和比较口径见 [plan.md](plan.md)。模型输入和标签全部在本机处理。
+第 1.5 节概述了相同新闻向量在两种读者表示下的排序表现。[完整版第 9 页](../output/pdf/problem1.pdf#page=9) 收录附录 D。表 C1 的单次标题版取种子 20261217 第三轮，表 D1 的固定三轮列对三个种子取平均。实验设置和比较口径见 [plan.md](plan.md)。
 
 ## 文件入口
 
@@ -11,7 +11,8 @@
 | [all_runs.csv](all_runs.csv) | 12 日验证和 13 日开发比较的每个种子、输入、轮次、四项指标 |
 | [paired.csv](paired.csv) | 同一展示上的配对差值、各个种子的差值及按读者重抽的区间 |
 | [learning_curves.png](learning_curves.png) | 12 日选轮时的逐轮得分，以及对应的训练损失 |
-| [runs](runs) | 三个输入版本按随机种子分别保存的日志、模型参数和预测 |
+| [runs](runs) | 按输入与种子划分的逐轮日志。权重和候选预测保留在本机 |
+| [tables.py](tables.py) | 核对逐次得分、种子间标准差和配对差值，生成表 D1 与 D2 的 LaTeX 数据行 |
 
 title 表示原始标题版，abstract 在完整标题后附加固定的摘要 GloVe 均值。semantic 使用课程 MiniLM 新闻向量和共享线性投影，沿用用户层的 NRMS 注意力结构。e3 表示固定三轮，best 表示在 12 日独立选出的轮次。表内每个分数先对展示取平均，再对模型随机种子取平均。每个摘要输入的 300 维向量固定，标题词向量照常训练。摘要向量按新闻编号排序存放在词嵌入矩阵的附加行，梯度在更新前过滤，每轮后检验这些行逐项不变。
 
@@ -19,9 +20,10 @@ title 表示原始标题版，abstract 在完整标题后附加固定的摘要 G
 
 ## 在原项目中复算
 
-在 paper 目录打开 PowerShell。仓库中已保存汇总结果和逐轮日志，可直接用 curves.py 和 report.py 重绘曲线与单页报告。evaluate.py 需要每次运行的 NPZ 预测以及原始实验的 linear_12.npz、linear_13.npz、nrms_12.npz、nrms_13.npz。Git 版本不含逐条分数，从头复算时先按仓库首页的说明重训。若使用本机含 NPZ 的复核压缩包，可直接执行以下命令。
+在 paper 目录打开 PowerShell。使用 Git 仓库的汇总表和日志时，从第二条命令开始。第一条命令需要每次运行的 NPZ 预测以及原始实验的 linear_12.npz、linear_13.npz、nrms_12.npz、nrms_13.npz。本机复核压缩包包含这些分数，可直接执行全部命令。
 
     python -B -X utf8 nrms_study/evaluate.py
+    python -B -X utf8 nrms_study/tables.py
     python -B -X utf8 nrms_study/curves.py
     python -B -X utf8 nrms_study/report.py
 

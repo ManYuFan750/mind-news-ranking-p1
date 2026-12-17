@@ -2,13 +2,14 @@
 
 ## 阅读和重绘
 
-完整报告和补充实验在 [paper/output/pdf](paper/output/pdf)。普通阅读无需下载数据。原报告附录 C 保留最初单种子的 NRMS。新的三种输入、三个种子的实验单列，详见 [补充实验说明](paper/nrms_study/README.md)。
+报告位于 [paper/output/pdf](paper/output/pdf)。两版的第 1.5 节都概述了 NRMS 补充实验。完整版附录 C 保留单次训练的基准，附录 D 报告三种输入、三个种子的逐轮表现与配对比较。详见 [补充实验说明](paper/nrms_study/README.md)。
 
-在仓库根目录打开 PowerShell，进入 paper 后运行以下命令即可用仓库内的逐轮日志和汇总表重新生成曲线与单页报告。字体路径按 Windows 设置。
+在仓库根目录打开 PowerShell。以下命令使用仓库内的日志和汇总表，生成表 D1、表 D2、图 D1 和独立的单页摘要。字体路径按 Windows 设置。仅生成两张表时，tables.py 只需 Python 标准库。
 
 ~~~powershell
 python -m pip install -r requirements.txt
 Set-Location -LiteralPath paper
+python -B -X utf8 nrms_study/tables.py
 python -B -X utf8 nrms_study/curves.py
 python -B -X utf8 nrms_study/report.py
 ~~~
@@ -78,9 +79,12 @@ foreach ($seed in 20261217,20261218,20261219) {
 }
 python -B -X utf8 nrms_study/check_weights.py
 python -B -X utf8 nrms_study/evaluate.py
+python -B -X utf8 nrms_study/tables.py
 python -B -X utf8 nrms_study/curves.py
 python -B -X utf8 nrms_study/report.py
 ~~~
+
+重算后按上方“主报告排版”的步骤编译两版报告。表 D1 和 D2 由脚本写入，正文与附录中的文字解读需与重算结果逐项核对。
 
 模型选择以验证日的 nDCG@5 为主。对同分项按均匀打破并列的期望计分，各次展示等权。区间按读者配对重抽 2,000 次。固定数据和环境下，标题版种子 20261217 第三轮的 12 日与 13 日 nDCG@5 分别为 0.324761 和 0.314093。硬件、库版本和并行设置变化可能带来数值差异。
 

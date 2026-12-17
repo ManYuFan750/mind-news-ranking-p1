@@ -78,7 +78,7 @@
 
 \appendhead{C}{基准模型、树模型与冷启动分解}
 
-\noindent\lead{比较条件}NRMS\src{wu2019} 使用 GloVe\src{glove} 初始化词向量，以多头注意力编码标题和历史（第 12 讲），按 12 日表现选择训练轮数，固定种子重训一次。各方法在同一批完整列表上评估。
+\noindent\lead{比较条件}各方法在同一批完整列表上评估。表~\ref{tab:ranking} 的 NRMS\src{wu2019} 以 GloVe\src{glove} 初始化标题词向量，固定种子 20261217，按 12 日表现从前三轮中选中第 3 轮。附录 D 扩大选轮范围并重复训练。
 
 \begin{table}[!ht]
 \centering\compact
@@ -118,3 +118,45 @@
 \end{figure}
 
 就零曝光新闻而言，$M_2$ 与 LambdaMART 的组内 AUC 为 0.6363 和 0.6385。放回完整列表后，每百次展示分别有 37.7 和 35.3 篇被点击的零曝光新闻排进前五。$M_2$ 的 0.01644 分优势中，零曝光新闻贡献了 0.01455。
+
+\appendhead{D}{NRMS 的训练轮数与新闻表示}
+
+\noindent\lead{新闻表示}标题版用两级自注意力编码标题与历史（第 12 讲）。摘要版在标题后追加摘要的 GloVe 词向量均值。课程向量版将固定的 384 维向量线性投影至 256 维，保留用户注意力层。各版以内积打分，空历史按平滑热度排序。
+
+\begin{table}[!ht]
+\centering\compact
+\caption{三种新闻表示在 13 日的排序表现}\label{tab:nrmsinput}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l|c|rrr|r@{}}
+\toprule
+ & & \multicolumn{3}{c|}{nDCG@5} & AUC \\
+\cmidrule(lr){3-5}
+新闻表示 & 所选轮次 & 固定三轮 & 选轮后 & 种子间标准差 & 选轮后\\
+\midrule
+\readrows{nrms_scores.tex}
+\bottomrule
+\end{tabular*}
+\tabnote{注：轮次依次对应种子 20261217、20261218、20261219。先对 6,327 次展示等权计分，再对三个种子取平均。标准差按选轮后三次训练的得分计算。表 C1 的标题版对应首个种子的第三轮。}
+\end{table}
+
+\noindent\lead{时间验证}用 9 至 11 日训练，按 12 日 nDCG@5 选轮，连续四轮无提升即停，最多 20 轮。用 9 至 12 日重训，比较第三轮与所选轮次。
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth,trim=0 20 0 2,clip]{nrms_study/learning_curves.pdf}
+\caption{三次独立训练的损失与验证集排序表现}\label{fig:nrmscurves}
+\end{figure}
+
+\begin{table}[!ht]
+\centering\compact
+\caption{同一批展示上不同方案的 nDCG@5 配对差值}\label{tab:nrmsdiff}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l|rr@{}}
+\toprule
+比较方式（前者减后者） & 平均差值 & 95\% 区间\\
+\midrule
+\readrows{nrms_contrasts.tex}
+\bottomrule
+\end{tabular*}
+\tabnote{注：每次展示内先对三个种子的差值取平均，再按读者配对重抽 2,000 次。区间反映读者抽样波动。}
+\end{table}
+
+标题版在第 2 至 4 轮达到验证峰值，随后训练损失继续下降。课程向量版的三个种子均优于直接余弦。限于 6,168 次有历史的展示，排除空历史回退的影响后，平均差值为 0.01097，95\% 区间为 $[0.00311,0.01845]$。
